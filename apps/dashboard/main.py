@@ -24,13 +24,6 @@ print(
 )
 print("*" * 60)
 
-# Write session token locally for test access verification
-token_file = settings.workspace_dir / "session_token.txt"
-try:
-    with open(token_file, "w") as f:
-        f.write(SESSION_TOKEN)
-except Exception:
-    pass
 
 app = FastAPI(title="ForgeAgent Dashboard", docs_url=None, redoc_url=None)
 
@@ -166,10 +159,10 @@ async def cancel_task(task_id: str):
 @app.get("/api/screenshots/{filename}", dependencies=[Depends(verify_token)])
 async def get_screenshot(filename: str):
     # Verify file is inside screenshots path to prevent directory traversal
-    screenshot_dir = settings.workspace_dir / "screenshots"
+    screenshot_dir = (settings.workspace_dir / "screenshots").resolve()
     target_file = (screenshot_dir / filename).resolve()
 
-    if not target_file.as_posix().lower().startswith(screenshot_dir.resolve().as_posix().lower()):
+    if not target_file.is_relative_to(screenshot_dir):
         raise HTTPException(status_code=403, detail="Access denied.")
     if not target_file.exists():
         raise HTTPException(status_code=404, detail="Screenshot not found.")

@@ -62,17 +62,40 @@ class DesktopAutomation:
             # Send keys to write text.
             # We use type_keys or keyboard send_keys. send_keys is very robust.
             # To handle special characters, we can copy to clipboard and paste, or send keys safely.
-            # Copypaste is safer against layout changes:
             import win32clipboard  # part of pywin32
 
-            win32clipboard.OpenClipboard()
-            win32clipboard.EmptyClipboard()
-            win32clipboard.SetClipboardText(text)
-            win32clipboard.CloseClipboard()
+            old_text = None
+            try:
+                win32clipboard.OpenClipboard()
+                if win32clipboard.IsClipboardFormatAvailable(win32clipboard.CF_UNICODETEXT):
+                    old_text = win32clipboard.GetClipboardData(win32clipboard.CF_UNICODETEXT)
+                win32clipboard.CloseClipboard()
+            except Exception:
+                pass
+
+            try:
+                win32clipboard.OpenClipboard()
+                win32clipboard.EmptyClipboard()
+                win32clipboard.SetClipboardText(text)
+                win32clipboard.CloseClipboard()
+            except Exception as e:
+                # If clipboard open fails, raise to use fallback typing
+                raise e
 
             # Send Paste shortcut (Ctrl+V)
             send_keys("^v")
             time.sleep(0.5)
+
+            # Restore previous clipboard contents
+            if old_text is not None:
+                try:
+                    win32clipboard.OpenClipboard()
+                    win32clipboard.EmptyClipboard()
+                    win32clipboard.SetClipboardText(old_text)
+                    win32clipboard.CloseClipboard()
+                except Exception:
+                    pass
+
             return "Text written into Notepad."
         except Exception:
             # Fallback to direct keyboard simulation if clipboard fails

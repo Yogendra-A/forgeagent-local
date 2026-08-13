@@ -14,17 +14,12 @@ class PolicyEngine:
         """Resolve path and verify that it does not escape the approved workspace folder."""
         try:
             target_path = Path(path_str)
-            # Resolve to absolute path, resolving symlinks/junctions
             resolved_target = target_path.resolve()
 
             # If path does not exist, check safety of its nearest existing parent directory
-            if not resolved_target.exists():
-                parent = target_path.parent.resolve()
-                return parent.as_posix().lower().startswith(self.workspace_dir.as_posix().lower())
+            base_dir = resolved_target if resolved_target.exists() else target_path.parent.resolve()
 
-            return (
-                resolved_target.as_posix().lower().startswith(self.workspace_dir.as_posix().lower())
-            )
+            return base_dir.is_relative_to(self.workspace_dir)
         except Exception:
             return False
 
@@ -42,9 +37,9 @@ class PolicyEngine:
                 return False
             hostname = hostname.lower()
 
-            # Allow localhost bindings for internal operations
+            # Restrict localhost/127.0.0.1 navigations to the configured dashboard port only
             if hostname in ("localhost", "127.0.0.1"):
-                return True
+                return parsed.port == settings.forge_port
 
             # Check suffix/matches
             for allowed in settings.allowed_domains:
