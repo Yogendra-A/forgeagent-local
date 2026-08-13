@@ -80,6 +80,7 @@ class Database:
                     step_index INTEGER NOT NULL,
                     action_name TEXT NOT NULL,
                     arguments TEXT NOT NULL,
+                    description TEXT,
                     status TEXT NOT NULL,
                     pre_screenshot_path TEXT,
                     post_screenshot_path TEXT,
@@ -106,6 +107,11 @@ class Database:
                     FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE
                 );
             """)
+            # Add description column if missing (for backward compatibility migration)
+            try:
+                conn.execute("ALTER TABLE steps ADD COLUMN description TEXT;")
+            except sqlite3.OperationalError:
+                pass
             conn.commit()
 
     # Tasks API
@@ -162,16 +168,32 @@ class Database:
                 for row in rows
             ]
 
-    # Steps API
-    def create_step(self, task_id: str, step_index: int, action_name: str, arguments: str) -> int:
+    def create_step(
+        self,
+        task_id: str,
+        step_index: int,
+        action_name: str,
+        arguments: str,
+        description: str = "",
+    ) -> int:
         encrypted_args = self.encrypt(arguments)
         now = time.time()
         with self.get_connection() as conn:
             cursor = conn.execute(
                 """INSERT INTO steps
-                   (task_id, step_index, action_name, arguments, status, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (task_id, step_index, action_name, encrypted_args, "pending", now, now),
+                   (task_id, step_index, action_name, arguments, description,
+                    status, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    task_id,
+                    step_index,
+                    action_name,
+                    encrypted_args,
+                    description,
+                    "pending",
+                    now,
+                    now,
+                ),
             )
             conn.commit()
             if cursor.lastrowid is None:
@@ -224,6 +246,7 @@ class Database:
                     "step_index": row["step_index"],
                     "action_name": row["action_name"],
                     "arguments": self.decrypt(row["arguments"]),
+                    "description": row["description"] or "",
                     "status": row["status"],
                     "pre_screenshot_path": row["pre_screenshot_path"],
                     "post_screenshot_path": row["post_screenshot_path"],

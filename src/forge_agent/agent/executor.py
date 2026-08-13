@@ -58,6 +58,7 @@ class TaskExecutor:
                         planned_step.step_index,
                         planned_step.action_name,
                         json_serialize(planned_step.arguments),
+                        planned_step.description,
                     )
 
                 if self.dry_run:
