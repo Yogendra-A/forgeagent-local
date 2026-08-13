@@ -646,11 +646,10 @@
                     approvalBox.classList.remove('active');
                 }
 
-                // Auto poll if executing or queued
+                // Auto poll if executing, queued, or planned to refresh the dashboard UI state
                 if (["executing", "queued", "planned"].includes(data.task.state) && !data.pending_approval) {
                     if (!pollTimer) {
                         pollTimer = setTimeout(async () => {
-                            await fetch(`/api/tasks/${taskId}/resume`, { method: 'POST', headers: getHeaders() });
                             pollTimer = null;
                             loadTaskDetails(taskId);
                         }, 2000);

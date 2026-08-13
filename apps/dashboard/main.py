@@ -118,6 +118,9 @@ async def resume_task(task_id: str, background_tasks: BackgroundTasks):
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
+    if task["state"] in ("executing", "queued", "planned"):
+        return {"result": "Task is already running."}
+
     executor = TaskExecutor()
     background_tasks.add_task(executor.run_next_step, task_id)
     return {"result": "Resumed"}

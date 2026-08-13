@@ -16,7 +16,7 @@ class BrowserAutomation:
         self.page: Optional[Page] = None
         self._downloads_enabled = False
 
-    def start(self, headless: bool = True) -> None:
+    def start(self, headless: bool = False) -> None:
         """Initialize the long-lived Playwright browser context."""
         if self.playwright:
             return
