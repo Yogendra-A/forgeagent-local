@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ForgeAgent Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #0a0b10;
+            --bg-surface: rgba(18, 20, 30, 0.7);
+            --bg-card: rgba(26, 29, 46, 0.5);
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.15);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border: rgba(255, 255, 255, 0.08);
+            --glass-blur: blur(16px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 2rem;
+            background: var(--bg-surface);
+            backdrop-filter: var(--glass-blur);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-section h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #a5b4fc, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-section span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: block;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .auth-container {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        input, textarea, select {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: none;
+        }
+
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            padding: 2rem;
+            gap: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .card h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .task-item:hover, .task-item.active {
+            background: rgba(99, 102, 241, 0.08);
+            border-color: var(--primary);
+        }
+
+        .task-item-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+
+        .task-item-prompt {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-queued { background: rgba(156, 163, 175, 0.15); color: var(--text-muted); }
+        .badge-planned { background: rgba(99, 102, 241, 0.15); color: #a5b4fc; }
+        .badge-awaiting_approval { background: rgba(245, 158, 11, 0.15); color: var(--warning); animation: pulse 1.5s infinite; }
+        .badge-executing { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+        .badge-verified { background: rgba(16, 185, 129, 0.3); color: #34d399; }
+        .badge-failed { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+        .badge-cancelled { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        .workspace-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .active-task-container {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 1.5rem;
+        }
+
+        .steps-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .step-card {
+            background: rgba(255, 255, 255, 0.02);
+            border-left: 4px solid var(--border);
+            border-radius: 0 8px 8px 0;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .step-card.verified { border-left-color: var(--success); }
+        .step-card.failed { border-left-color: var(--danger); }
+        .step-card.executing { border-left-color: var(--primary); animation: border-pulse 1.5s infinite; }
+        .step-card.pending { border-left-color: var(--warning); }
+
+        @keyframes border-pulse {
+            0% { border-left-color: var(--primary); }
+            50% { border-left-color: rgba(99, 102, 241, 0.4); }
+            100% { border-left-color: var(--primary); }
+        }
+
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+        }
+
+        .step-description {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+
+        .step-details {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            overflow-x: auto;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .live-view-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .screenshot-placeholder {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            overflow: hidden;
+        }
+
+        .screenshot-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .approval-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(8px);
+        }
+
+        .approval-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .approval-modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            width: 500px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            transform: scale(0.95);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .approval-overlay.active .approval-modal {
+            transform: scale(1);
+        }
+
+        .approval-modal h3 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--warning);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.8rem;
+        }
+
+        .approval-modal-body {
+            font-size: 1rem;
+            color: var(--text-main);
+            line-height: 1.5;
+        }
+
+        .approval-modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+        }
+
+        #token-alert {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            background: var(--danger);
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-section">
+            <h1>ForgeAgent</h1>
+            <span>Windows Desktop Autonomous AI Agent</span>
+        </div>
+        <div class="header-controls">
+            <div class="auth-container">
+                <input type="password" id="auth-token" placeholder="Enter Access Token" value="">
+                <button class="btn btn-secondary" onclick="saveToken()">Set Auth</button>
+            </div>
+            <button class="btn btn-danger" onclick="triggerGlobalStop()">
+                🛑 Emergency Cancel (Ctrl+Alt+Shift+X)
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <div class="sidebar">
+            <div class="card">
+                <h2>New Agent Task</h2>
+                <textarea id="task-prompt" rows="4" placeholder="Type instructions here... (e.g., 'Open Notepad, write Hello World, and save to note.txt')"></textarea>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <label style="font-size: 0.85rem; color: var(--text-muted); cursor: pointer;">
+                        <input type="checkbox" id="dry-run-chk" style="margin-right: 0.3rem;"> Dry Run Mode
+                    </label>
+                    <button class="btn" onclick="submitTask()">Launch Task</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Task Activity Log</h2>
+                <div class="task-list" id="task-history">
+                    <!-- Dynamic tasks -->
+                </div>
+            </div>
+        </div>
+
+        <div class="workspace-content">
+            <div class="card" id="task-details-card" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2 id="active-task-title" style="border: none; margin: 0; padding: 0;">Active Task Plan</h2>
+                    <span class="badge" id="active-task-badge">Status</span>
+                </div>
+                <p id="active-task-prompt" style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 1rem;"></p>
+
+                <div class="active-task-container">
+                    <div class="steps-container" id="steps-list">
+                        <!-- Dynamic steps -->
+                    </div>
+                    <div class="live-view-panel">
+                        <h2>Action State Screenshots</h2>
+                        <div class="screenshot-placeholder" id="screenshot-box">
+                            No screenshots captured yet.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="approval-overlay" id="approval-box">
+        <div class="approval-modal">
+            <h3>⚠️ Policy Consent Request</h3>
+            <div class="approval-modal-body" id="approval-prompt-text">
+                The agent requests permission to execute an action.
+            </div>
+            <div class="approval-modal-buttons">
+                <button class="btn btn-secondary" onclick="postApproval(false)">Reject / Deny</button>
+                <button class="btn" onclick="postApproval(true)">Approve / Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="token-alert">Authentication failure. Ensure Session Token is set.</div>
+
+    <script>
+        let activeTaskId = null;
+        let activeStepIndex = null;
+        let pollTimer = null;
+
+        // Auto extract token from URL query string if present
+        const urlParams = new URLSearchParams(window.location.search);
+        const tokenParam = urlParams.get('token');
+        if (tokenParam) {
+            document.getElementById('auth-token').value = tokenParam;
+            localStorage.setItem('forge_token', tokenParam);
+        } else {
+            const savedToken = localStorage.getItem('forge_token');
+            if (savedToken) {
+                document.getElementById('auth-token').value = savedToken;
+            }
+        }
+
+        function getHeaders() {
+            const token = document.getElementById('auth-token').value.strip ? 
+                document.getElementById('auth-token').value.strip() : 
+                document.getElementById('auth-token').value;
+            return {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json"
+            };
+        }
+
+        function saveToken() {
+            const token = document.getElementById('auth-token').value;
+            localStorage.setItem('forge_token', token);
+            loadTasks();
+        }
+
+        function showError(show = true) {
+            document.getElementById('token-alert').style.display = show ? 'block' : 'none';
+            if (show) setTimeout(() => showError(false), 5000);
+        }
+
+        async function submitTask() {
+            const prompt = document.getElementById('task-prompt').value;
+            const dryRun = document.getElementById('dry-run-chk').checked;
+            if (!prompt) return;
+
+            try {
+                const response = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: getHeaders(),
+                    body: JSON.stringify({ prompt, dry_run: dryRun })
+                });
+                if (response.status === 401) return showError();
+                const data = await response.json();
+                
+                activeTaskId = data.task_id;
+                document.getElementById('task-prompt').value = '';
+                loadTasks();
+                loadTaskDetails(activeTaskId);
+            } catch (err) {
+                console.error("Task submission failed:", err);
+            }
+        }
+
+        async function loadTasks() {
+            try {
+                const response = await fetch('/api/tasks', { headers: getHeaders() });
+                if (response.status === 401) return;
+                const tasks = await response.json();
+                
+                const list = document.getElementById('task-history');
+                list.innerHTML = '';
+                tasks.forEach(task => {
+                    const item = document.createElement('div');
+                    item.className = `task-item ${task.id === activeTaskId ? 'active' : ''}`;
+                    item.onclick = () => selectTask(task.id);
+                    item.innerHTML = `
+                        <div class="task-item-header">
+                            <span>${task.id}</span>
+                            <span class="badge badge-${task.state}">${task.state}</span>
+                        </div>
+                        <div class="task-item-prompt">${task.prompt}</div>
+                    `;
+                    list.appendChild(item);
+                });
+            } catch (err) {
+                console.error("Failed to load tasks:", err);
+            }
+        }
+
+        function selectTask(id) {
+            activeTaskId = id;
+            loadTasks();
+            loadTaskDetails(id);
+        }
+
+        async function loadTaskDetails(taskId) {
+            if (!taskId) return;
+            try {
+                const response = await fetch(`/api/tasks/${taskId}`, { headers: getHeaders() });
+                if (response.status === 401) return;
+                const data = await response.json();
+
+                document.getElementById('task-details-card').style.display = 'block';
+                document.getElementById('active-task-title').innerText = `Task: ${data.task.id}`;
+                document.getElementById('active-task-prompt').innerText = data.task.prompt;
+                
+                const badge = document.getElementById('active-task-badge');
+                badge.innerText = data.task.state;
+                badge.className = `badge badge-${data.task.state}`;
+
+                // Render steps
+                const list = document.getElementById('steps-list');
+                list.innerHTML = '';
+                
+                let latestScreenshot = null;
+
+                data.steps.forEach(step => {
+                    const item = document.createElement('div');
+                    item.className = `step-card ${step.status}`;
+                    
+                    let outputsHtml = '';
+                    if (step.output) {
+                        outputsHtml = `<div class="step-details">Output: ${step.output}</div>`;
+                    }
+                    if (step.error) {
+                        outputsHtml += `<div class="step-details" style="color:var(--danger)">Error: ${step.error}</div>`;
+                    }
+
+                    item.innerHTML = `
+                        <div class="step-header">
+                            <span>Step ${step.step_index}: ${step.action_name}</span>
+                            <span class="badge badge-${step.status}">${step.status}</span>
+                        </div>
+                        <div class="step-description">${step.description}</div>
+                        ${outputsHtml}
+                    `;
+                    list.appendChild(item);
+
+                    if (step.post_screenshot_path) {
+                        latestScreenshot = step.post_screenshot_path;
+                    } else if (step.pre_screenshot_path) {
+                        latestScreenshot = step.pre_screenshot_path;
+                    }
+                });
+
+                // Update screenshot
+                const screenBox = document.getElementById('screenshot-box');
+                if (latestScreenshot) {
+                    const filename = latestScreenshot.split(/[\\/]/).pop();
+                    const token = document.getElementById('auth-token').value;
+                    screenBox.innerHTML = `<img src="/api/screenshots/${filename}?token=${token}" class="screenshot-img" alt="Step State">`;
+                } else {
+                    screenBox.innerHTML = 'No screenshots captured yet.';
+                }
+
+                // Show approval overlay if awaiting approval
+                const approvalBox = document.getElementById('approval-box');
+                if (data.pending_approval) {
+                    activeStepIndex = data.pending_approval.step_index;
+                    document.getElementById('approval-prompt-text').innerText = 
+                        `Task requires confirmation for:\nAction: ${data.pending_approval.action_name}\n\nPlease approve or deny this step to continue.`;
+                    approvalBox.classList.add('active');
+                } else {
+                    approvalBox.classList.remove('active');
+                }
+
+                // Auto poll if executing or queued
+                if (["executing", "queued", "planned"].includes(data.task.state) && !data.pending_approval) {
+                    if (!pollTimer) {
+                        pollTimer = setTimeout(async () => {
+                            await fetch(`/api/tasks/${taskId}/resume`, { method: 'POST', headers: getHeaders() });
+                            pollTimer = null;
+                            loadTaskDetails(taskId);
+                        }, 2000);
+                    }
+                } else {
+                    if (pollTimer) {
+                        clearTimeout(pollTimer);
+                        pollTimer = null;
+                    }
+                }
+
+            } catch (err) {
+                console.error("Failed to load task details:", err);
+            }
+        }
+
+        async function postApproval(approved) {
+            if (!activeTaskId || activeStepIndex === null) return;
+            const endpoint = approved ? 'approve' : 'reject';
+            try {
+                const response = await fetch(`/api/tasks/${activeTaskId}/${endpoint}?step_index=${activeStepIndex}`, {
+                    method: 'POST',
+                    headers: getHeaders()
+                });
+                if (response.status === 401) return showError();
+                
+                document.getElementById('approval-box').classList.remove('active');
+                loadTasks();
+                loadTaskDetails(activeTaskId);
+            } catch (err) {
+                console.error("Approval post failed:", err);
+            }
+        }
+
+        async function triggerGlobalStop() {
+            if (!activeTaskId) return;
+            try {
+                await fetch(`/api/tasks/${activeTaskId}/cancel`, { method: 'POST', headers: getHeaders() });
+                loadTasks();
+                loadTaskDetails(activeTaskId);
+            } catch (err) {
+                console.error("Cancellation failed:", err);
+            }
+        }
+
+        // Initial tasks load
+        setTimeout(loadTasks, 1000);
+        setInterval(loadTasks, 10000);
+    </script>
+</body>
+</html>

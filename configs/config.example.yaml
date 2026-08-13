@@ -1,0 +1,37 @@
+# Security Policy Configuration for ForgeAgent
+
+# List of executable names that are permitted to launch/control
+allowed_applications:
+  - notepad.exe
+  - explorer.exe
+
+# Allowlisted website domains for persistent browser automation
+allowed_domains:
+  - google.com
+  - wikipedia.org
+  - github.com
+  - pypi.org
+
+# Task constraints
+budgets:
+  max_actions_per_task: 20
+  timeout_seconds: 300
+
+# Action Policy defaults
+actions:
+  # Force explicit user approval for these sensitive activities
+  require_approval_for:
+    - delete_file
+    - overwrite_file
+    - run_terminal_command
+    - upload_file
+    - clipboard_read
+    - download_file
+  
+  # Timeout in seconds before pending approval automatically expires
+  approval_timeout_seconds: 300
+
+# Retention limits
+retention:
+  max_log_age_days: 7
+  max_screenshots_age_days: 7

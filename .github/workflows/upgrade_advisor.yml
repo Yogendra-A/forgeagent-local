@@ -1,0 +1,36 @@
+name: Upgrade Advisor
+
+on:
+  schedule:
+    - cron: '0 8 * * 1' # Runs weekly on Mondays at 08:00 UTC
+  workflow_dispatch: # Allow manual triggering
+
+jobs:
+  check-upgrades:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
+
+      - name: Setup Python
+        uses: actions/setup-python@39cd14951b08e74b54015e9e001cdefcf80e669f # v5.1.1
+        with:
+          python-version: '3.12'
+
+      - name: Check Outdated Packages
+        id: check_outdated
+        run: |
+          pip install --upgrade pip
+          pip install -e .[dev]
+          # Run pip list outdated and save report
+          echo "### Outdated Packages Report" > upgrade_report.md
+          echo "\`\`\`" >> upgrade_report.md
+          pip list --outdated --format=columns >> upgrade_report.md || true
+          echo "\`\`\`" >> upgrade_report.md
+          
+      - name: Create Upgrade Issue
+        uses: peter-evans/create-issue-from-file@e86e579c31405e3f3607fa68ec4043b23b37803e # v5.0.0
+        with:
+          title: "Weekly Dependency Upgrade Advisor Proposal"
+          content-filepath: ./upgrade_report.md
+          token: ${{ secrets.GITHUB_TOKEN }}

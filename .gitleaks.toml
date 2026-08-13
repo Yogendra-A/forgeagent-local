@@ -1,0 +1,26 @@
+# Gitleaks configuration file for ForgeAgent
+
+[allowlist]
+description = "Global allowlist for files that are safe to scan"
+paths = [
+    '''pyproject.toml''',
+    '''configs/config.example.yaml''',
+    '''.gitleaks.toml'''
+]
+
+[[rules]]
+id = "generic-api-key"
+description = "Generic API Key"
+regex = '''(?i)(key|api|token|secret|password|passwd|auth)[-_\s]*[=:]\s*["']([A-Za-z0-9/\+=_-]{16,})["']'''
+secretGroup = 2
+entropy = 3.5
+
+[[rules]]
+id = "private-key"
+description = "Private Key"
+regex = '''-----BEGIN[A-Z\s]*PRIVATE KEY-----'''
+
+[[rules]]
+id = "sqlite-credentials-check"
+description = "Credentials in source code or databases"
+regex = '''(?i)db_password|sqlite_key|encryption_key'''
