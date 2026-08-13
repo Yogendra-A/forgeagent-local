@@ -478,11 +478,11 @@
         let activeStepIndex = null;
         let pollTimer = null;
 
-        // Retrieve token query parameter from URL and automatically set session cookie
+        // Retrieve token from sessionStorage or URL query parameter to survive refreshes
         const urlParams = new URLSearchParams(window.location.search);
-        const urlToken = urlParams.get('token');
-        if (urlToken) {
-            document.getElementById('auth-token').value = urlToken;
+        let token = urlParams.get('token') || sessionStorage.getItem('forge_token');
+        if (token) {
+            document.getElementById('auth-token').value = token;
             // Wait slightly for DOM to settle and trigger login automatically
             setTimeout(saveToken, 100);
         }
@@ -500,14 +500,25 @@
             if (!token) return;
             const response = await fetch('/api/session', {method: 'POST', headers: {"Authorization": `Bearer ${token}`}});
             if (!response.ok) return showError();
-            // Preserve token in the input field to send with future REST headers
+            
+            // Persist token in sessionStorage to survive page refreshes in this tab
+            sessionStorage.setItem('forge_token', token);
             document.getElementById('auth-token').value = token;
             loadTasks();
         }
 
         function showError(show = true) {
-            document.getElementById('token-alert').style.display = show ? 'block' : 'none';
-            if (show) setTimeout(() => showError(false), 5000);
+            const alertBox = document.getElementById('token-alert');
+            const tokenInput = document.getElementById('auth-token');
+            if (show) {
+                alertBox.style.display = 'block';
+                tokenInput.style.borderColor = 'var(--danger)';
+                tokenInput.focus();
+                setTimeout(() => showError(false), 5000);
+            } else {
+                alertBox.style.display = 'none';
+                tokenInput.style.borderColor = '';
+            }
         }
 
         async function submitTask() {
