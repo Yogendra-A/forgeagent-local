@@ -18,10 +18,7 @@ SESSION_TOKEN = secrets.token_hex(16)
 print("*" * 60)
 print(f"FORGEAGENT STARTED LOCALHOST PORT: {settings.forge_port}")
 print(f"DASHBOARD ACCESS TOKEN: {SESSION_TOKEN}")
-print(
-    f"Open: http://127.0.0.1:{settings.forge_port}/static/index.html "
-    "and enter the token in the page"
-)
+print(f"Open: http://127.0.0.1:{settings.forge_port}/?token={SESSION_TOKEN}")
 print("*" * 60)
 
 
@@ -187,8 +184,11 @@ desktop_automation.start_takeover_listener(handle_emergency_takeover)
 
 # Redirect root path to visual static dashboard
 @app.get("/")
-async def root_redirect():
-    return RedirectResponse(url="/static/index.html")
+async def root_redirect(token: Optional[str] = None):
+    url = "/static/index.html"
+    if token:
+        url += f"?token={token}"
+    return RedirectResponse(url=url)
 
 # Serve static dashboard files
 static_dir = Path(__file__).resolve().parent / "static"

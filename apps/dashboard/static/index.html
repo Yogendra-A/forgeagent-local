@@ -478,7 +478,14 @@
         let activeStepIndex = null;
         let pollTimer = null;
 
-        // The token is deliberately never stored in a URL or localStorage.
+        // Retrieve token query parameter from URL and automatically set session cookie
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlToken = urlParams.get('token');
+        if (urlToken) {
+            document.getElementById('auth-token').value = urlToken;
+            // Wait slightly for DOM to settle and trigger login automatically
+            setTimeout(saveToken, 100);
+        }
 
         function getHeaders() {
             const token = document.getElementById('auth-token').value.trim();
@@ -489,10 +496,12 @@
         }
 
         async function saveToken() {
-            const token = document.getElementById('auth-token').value;
+            const token = document.getElementById('auth-token').value.trim();
+            if (!token) return;
             const response = await fetch('/api/session', {method: 'POST', headers: {"Authorization": `Bearer ${token}`}});
             if (!response.ok) return showError();
-            document.getElementById('auth-token').value = '';
+            // Preserve token in the input field to send with future REST headers
+            document.getElementById('auth-token').value = token;
             loadTasks();
         }
 
