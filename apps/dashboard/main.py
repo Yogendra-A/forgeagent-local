@@ -3,7 +3,16 @@ from pathlib import Path
 from typing import Optional
 
 import uvicorn
-from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Response, status
+from fastapi import (
+    BackgroundTasks,
+    Cookie,
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Response,
+    status,
+)
 from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -76,18 +85,16 @@ class TaskCreate(BaseModel):
 
 
 @app.post("/api/tasks", dependencies=[Depends(verify_token)])
-async def create_task(data: TaskCreate):
+async def create_task(data: TaskCreate, background_tasks: BackgroundTasks):
     task_id = f"task_{secrets.token_hex(4)}"
     db.create_task(task_id, data.prompt)
 
     # Initialize background run
     executor = TaskExecutor(dry_run=data.dry_run)
 
-    # Run first step
-    # We run it synchronously for simple local UI response, or in background
-    # Standard local dashboard handles step execution iteratively
-    result = executor.run_next_step(task_id)
-    return {"task_id": task_id, "result": result}
+    # Run in background thread pool to prevent blocking asyncio loop and Playwright Sync API errors
+    background_tasks.add_task(executor.run_next_step, task_id)
+    return {"task_id": task_id, "result": "Started"}
 
 
 @app.get("/api/tasks", dependencies=[Depends(verify_token)])
@@ -106,18 +113,18 @@ async def get_task(task_id: str):
 
 
 @app.post("/api/tasks/{task_id}/resume", dependencies=[Depends(verify_token)])
-async def resume_task(task_id: str):
+async def resume_task(task_id: str, background_tasks: BackgroundTasks):
     task = db.get_task(task_id)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
     executor = TaskExecutor()
-    result = executor.run_next_step(task_id)
-    return {"result": result}
+    background_tasks.add_task(executor.run_next_step, task_id)
+    return {"result": "Resumed"}
 
 
 @app.post("/api/tasks/{task_id}/approve", dependencies=[Depends(verify_token)])
-async def approve_step(task_id: str, step_index: int):
+async def approve_step(task_id: str, step_index: int, background_tasks: BackgroundTasks):
     # Retrieve pending approval request
     pending = db.get_pending_approval(task_id)
     if not pending or pending["step_index"] != step_index:
@@ -126,14 +133,14 @@ async def approve_step(task_id: str, step_index: int):
     if not db.update_approval_status(task_id, step_index, "approved"):
         raise HTTPException(status_code=400, detail="Approval has expired or is no longer pending.")
 
-    # Resume task automatically in background
+    # Resume task automatically in background thread pool
     executor = TaskExecutor()
-    result = executor.run_next_step(task_id)
-    return {"status": "approved", "result": result}
+    background_tasks.add_task(executor.run_next_step, task_id)
+    return {"status": "approved", "result": "Resumed"}
 
 
 @app.post("/api/tasks/{task_id}/reject", dependencies=[Depends(verify_token)])
-async def reject_step(task_id: str, step_index: int):
+async def reject_step(task_id: str, step_index: int, background_tasks: BackgroundTasks):
     pending = db.get_pending_approval(task_id)
     if not pending or pending["step_index"] != step_index:
         raise HTTPException(status_code=400, detail="No pending approval matching this step.")
@@ -141,10 +148,10 @@ async def reject_step(task_id: str, step_index: int):
     if not db.update_approval_status(task_id, step_index, "rejected"):
         raise HTTPException(status_code=400, detail="Approval has expired or is no longer pending.")
 
-    # Executor handles rejection transition on resume
+    # Executor handles rejection transition on resume in background thread pool
     executor = TaskExecutor()
-    result = executor.run_next_step(task_id)
-    return {"status": "rejected", "result": result}
+    background_tasks.add_task(executor.run_next_step, task_id)
+    return {"status": "rejected", "result": "Resumed"}
 
 
 @app.post("/api/tasks/{task_id}/cancel", dependencies=[Depends(verify_token)])
