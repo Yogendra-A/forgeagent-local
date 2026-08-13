@@ -4,7 +4,7 @@ from typing import Optional
 
 import uvicorn
 from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Response, status
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -184,6 +184,11 @@ def handle_emergency_takeover(reason: str):
 
 # Start global listener
 desktop_automation.start_takeover_listener(handle_emergency_takeover)
+
+# Redirect root path to visual static dashboard
+@app.get("/")
+async def root_redirect():
+    return RedirectResponse(url="/static/index.html")
 
 # Serve static dashboard files
 static_dir = Path(__file__).resolve().parent / "static"
