@@ -1,13 +1,14 @@
-import os
 import subprocess
 import time
-from pathlib import Path
-from typing import Optional, Callable
+from typing import Callable, Optional
+
 import pywinauto
-from pywinauto.keyboard import send_keys
 from pynput import keyboard
+from pywinauto.keyboard import send_keys
+
 from forge_agent.config.settings import settings
 from forge_agent.policy.engine import policy_engine
+
 
 class DesktopAutomation:
     def __init__(self):
@@ -17,10 +18,16 @@ class DesktopAutomation:
     def start_takeover_listener(self, on_stop_callback: Callable[[str], None]):
         """Starts a background thread listening for emergency stop chords."""
         try:
-            self.hotkey_listener = keyboard.GlobalHotKeys({
-                '<ctrl>+<alt>+<shift>+x': lambda: on_stop_callback("emergency_stop (Ctrl+Alt+Shift+X)"),
-                '<ctrl>+<alt>+<shift>+q': lambda: on_stop_callback("user_takeover (Ctrl+Alt+Shift+Q)")
-            })
+            self.hotkey_listener = keyboard.GlobalHotKeys(
+                {
+                    "<ctrl>+<alt>+<shift>+x": lambda: on_stop_callback(
+                        "emergency_stop (Ctrl+Alt+Shift+X)"
+                    ),
+                    "<ctrl>+<alt>+<shift>+q": lambda: on_stop_callback(
+                        "user_takeover (Ctrl+Alt+Shift+Q)"
+                    ),
+                }
+            )
             self.hotkey_listener.start()
             print("Takeover listener started. Chords active: Ctrl+Alt+Shift+X, Ctrl+Alt+Shift+Q")
         except Exception as e:
@@ -56,17 +63,18 @@ class DesktopAutomation:
             # We use type_keys or keyboard send_keys. send_keys is very robust.
             # To handle special characters, we can copy to clipboard and paste, or send keys safely.
             # Copypaste is safer against layout changes:
-            import win32clipboard # part of pywin32
+            import win32clipboard  # part of pywin32
+
             win32clipboard.OpenClipboard()
             win32clipboard.EmptyClipboard()
             win32clipboard.SetClipboardText(text)
             win32clipboard.CloseClipboard()
-            
+
             # Send Paste shortcut (Ctrl+V)
             send_keys("^v")
             time.sleep(0.5)
             return "Text written into Notepad."
-        except Exception as e:
+        except Exception:
             # Fallback to direct keyboard simulation if clipboard fails
             try:
                 send_keys(text, with_spaces=True)
@@ -83,24 +91,24 @@ class DesktopAutomation:
         try:
             # Ensure workspace directory exists
             settings.workspace_dir.mkdir(parents=True, exist_ok=True)
-            
-            # Try to delete if file already exists to prevent overwrite prompt (unless overwrite is approved)
-            # In our narrow MVP, we delete it beforehand to make automation clean
+
+            # Never silently overwrite a user file. A future overwrite tool must have
+            # its own approval binding and verification flow.
             if target_path.exists():
-                os.remove(target_path)
+                raise FileExistsError(f"Refusing to overwrite existing file: {target_path}")
 
             app = pywinauto.Application(backend="uia").connect(path="notepad.exe")
             dlg = app.top_window()
             dlg.set_focus()
-            
+
             # Send Save shortcut (Ctrl+S)
             send_keys("^s")
             time.sleep(1.0)
-            
+
             # Type path and hit ENTER
             send_keys(str(target_path) + "{ENTER}")
             time.sleep(1.0)
-            
+
             # Close notepad
             send_keys("%{F4}")
             return f"Notepad content saved to {target_path}."
@@ -112,16 +120,17 @@ class DesktopAutomation:
         target_path = settings.workspace_dir / folder_name
         if not policy_engine.is_safe_path(str(target_path)):
             raise PermissionError(f"Folder destination '{target_path}' escapes workspace limits.")
-            
+
         try:
             target_path.mkdir(parents=True, exist_ok=True)
-            
+
             # Native action: open File Explorer focused on the workspace folder
-            subprocess.Popen(f'explorer.exe "{settings.workspace_dir}"')
+            subprocess.Popen(["explorer.exe", str(settings.workspace_dir)], shell=False)
             time.sleep(1.0)
             return f"Folder '{folder_name}' created and revealed in File Explorer."
         except Exception as e:
             raise RuntimeError(f"Failed to create folder or launch File Explorer: {e}")
+
 
 # Global desktop automation instance
 desktop_automation = DesktopAutomation()

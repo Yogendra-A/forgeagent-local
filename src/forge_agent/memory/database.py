@@ -1,13 +1,15 @@
+import os
 import sqlite3
 import time
-import os
 from pathlib import Path
-from typing import List, Optional, Tuple, Dict, Any
-import base64
+from typing import Any, Dict, List, Optional
+
 from cryptography.fernet import Fernet
+
 from forge_agent.config.settings import settings
 
 DB_PATH = settings.workspace_dir / "forge_agent.db"
+
 
 class Database:
     def __init__(self, db_path: Path = DB_PATH):
@@ -28,7 +30,9 @@ class Database:
             # Fallback to ephemeral Fernet key for session-only safety if not provided
             ephemeral_key = Fernet.generate_key()
             self.cipher = Fernet(ephemeral_key)
-            print("Warning: Using ephemeral database encryption key. Data will not persist across restarts.")
+            print(
+                "Warning: Using ephemeral database encryption key. Data will not persist across restarts."
+            )
 
     def encrypt(self, data: str) -> str:
         if not data:
@@ -54,7 +58,7 @@ class Database:
     def init_db(self):
         with self.get_connection() as conn:
             conn.execute("PRAGMA foreign_keys = ON;")
-            
+
             # Tasks table
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS tasks (
@@ -109,17 +113,22 @@ class Database:
         with self.get_connection() as conn:
             conn.execute(
                 "INSERT INTO tasks (id, prompt, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-                (task_id, encrypted_prompt, "queued", now, now)
+                (task_id, encrypted_prompt, "queued", now, now),
             )
             conn.commit()
-        return {"id": task_id, "prompt": prompt, "state": "queued", "created_at": now, "updated_at": now}
+        return {
+            "id": task_id,
+            "prompt": prompt,
+            "state": "queued",
+            "created_at": now,
+            "updated_at": now,
+        }
 
     def update_task_state(self, task_id: str, state: str) -> None:
         now = time.time()
         with self.get_connection() as conn:
             conn.execute(
-                "UPDATE tasks SET state = ?, updated_at = ? WHERE id = ?",
-                (state, now, task_id)
+                "UPDATE tasks SET state = ?, updated_at = ? WHERE id = ?", (state, now, task_id)
             )
             conn.commit()
 
@@ -132,7 +141,7 @@ class Database:
                     "prompt": self.decrypt(row["prompt"]),
                     "state": row["state"],
                     "created_at": row["created_at"],
-                    "updated_at": row["updated_at"]
+                    "updated_at": row["updated_at"],
                 }
         return None
 
@@ -145,7 +154,7 @@ class Database:
                     "prompt": self.decrypt(row["prompt"]),
                     "state": row["state"],
                     "created_at": row["created_at"],
-                    "updated_at": row["updated_at"]
+                    "updated_at": row["updated_at"],
                 }
                 for row in rows
             ]
@@ -158,20 +167,25 @@ class Database:
             cursor = conn.execute(
                 """INSERT INTO steps (task_id, step_index, action_name, arguments, status, created_at, updated_at) 
                    VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (task_id, step_index, action_name, encrypted_args, "pending", now, now)
+                (task_id, step_index, action_name, encrypted_args, "pending", now, now),
             )
             conn.commit()
             return cursor.lastrowid
 
-    def update_step(self, task_id: str, step_index: int, status: str, 
-                    pre_screenshot_path: Optional[str] = None,
-                    post_screenshot_path: Optional[str] = None,
-                    output: Optional[str] = None,
-                    error: Optional[str] = None) -> None:
+    def update_step(
+        self,
+        task_id: str,
+        step_index: int,
+        status: str,
+        pre_screenshot_path: Optional[str] = None,
+        post_screenshot_path: Optional[str] = None,
+        output: Optional[str] = None,
+        error: Optional[str] = None,
+    ) -> None:
         now = time.time()
         updates = ["status = ?", "updated_at = ?"]
         params = [status, now]
-        
+
         if pre_screenshot_path is not None:
             updates.append("pre_screenshot_path = ?")
             params.append(pre_screenshot_path)
@@ -184,9 +198,9 @@ class Database:
         if error is not None:
             updates.append("error = ?")
             params.append(self.encrypt(error))
-            
+
         params.extend([task_id, step_index])
-        
+
         query = f"UPDATE steps SET {', '.join(updates)} WHERE task_id = ? AND step_index = ?"
         with self.get_connection() as conn:
             conn.execute(query, tuple(params))
@@ -194,7 +208,9 @@ class Database:
 
     def get_steps(self, task_id: str) -> List[Dict[str, Any]]:
         with self.get_connection() as conn:
-            rows = conn.execute("SELECT * FROM steps WHERE task_id = ? ORDER BY step_index ASC", (task_id,)).fetchall()
+            rows = conn.execute(
+                "SELECT * FROM steps WHERE task_id = ? ORDER BY step_index ASC", (task_id,)
+            ).fetchall()
             return [
                 {
                     "id": row["id"],
@@ -208,32 +224,58 @@ class Database:
                     "output": self.decrypt(row["output"]),
                     "error": self.decrypt(row["error"]),
                     "created_at": row["created_at"],
-                    "updated_at": row["updated_at"]
+                    "updated_at": row["updated_at"],
                 }
                 for row in rows
             ]
 
     # Approvals API
-    def create_approval_request(self, task_id: str, step_index: int, action_name: str, 
-                                arguments_hash: str, screenshot_hash: str) -> int:
+    def create_approval_request(
+        self,
+        task_id: str,
+        step_index: int,
+        action_name: str,
+        arguments_hash: str,
+        screenshot_hash: str,
+    ) -> int:
         now = time.time()
         expires_at = now + settings.approval_timeout_seconds
         with self.get_connection() as conn:
             cursor = conn.execute(
                 """INSERT INTO approvals (task_id, step_index, action_name, arguments_hash, screenshot_hash, status, expires_at, created_at) 
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                (task_id, step_index, action_name, arguments_hash, screenshot_hash, "pending", expires_at, now)
+                (
+                    task_id,
+                    step_index,
+                    action_name,
+                    arguments_hash,
+                    screenshot_hash,
+                    "pending",
+                    expires_at,
+                    now,
+                ),
             )
             conn.commit()
             return cursor.lastrowid
 
-    def update_approval_status(self, task_id: str, step_index: int, status: str) -> None:
+    def update_approval_status(self, task_id: str, step_index: int, status: str) -> bool:
+        now = time.time()
         with self.get_connection() as conn:
-            conn.execute(
-                "UPDATE approvals SET status = ? WHERE task_id = ? AND step_index = ? AND status = 'pending'",
-                (status, task_id, step_index)
+            cursor = conn.execute(
+                """UPDATE approvals SET status = ?
+                   WHERE task_id = ? AND step_index = ? AND status = 'pending' AND expires_at >= ?""",
+                (status, task_id, step_index, now),
             )
             conn.commit()
+            return cursor.rowcount == 1
+
+    def get_latest_approval(self, task_id: str, step_index: int) -> Optional[Dict[str, Any]]:
+        with self.get_connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM approvals WHERE task_id = ? AND step_index = ? ORDER BY id DESC LIMIT 1",
+                (task_id, step_index),
+            ).fetchone()
+            return dict(row) if row else None
 
     def get_pending_approval(self, task_id: str) -> Optional[Dict[str, Any]]:
         now = time.time()
@@ -241,13 +283,12 @@ class Database:
         with self.get_connection() as conn:
             conn.execute(
                 "UPDATE approvals SET status = 'expired' WHERE status = 'pending' AND expires_at < ?",
-                (now,)
+                (now,),
             )
             conn.commit()
-            
+
             row = conn.execute(
-                "SELECT * FROM approvals WHERE task_id = ? AND status = 'pending'",
-                (task_id,)
+                "SELECT * FROM approvals WHERE task_id = ? AND status = 'pending'", (task_id,)
             ).fetchone()
             if row:
                 return dict(row)
@@ -258,15 +299,15 @@ class Database:
         now = time.time()
         log_retention_sec = settings.max_log_age_days * 86400
         screenshot_retention_sec = settings.max_screenshots_age_days * 86400
-        
+
         # 1. Purge older steps and tasks
         with self.get_connection() as conn:
             # Select screenshot paths to delete
             rows = conn.execute(
                 "SELECT pre_screenshot_path, post_screenshot_path FROM steps WHERE created_at < ?",
-                (now - screenshot_retention_sec,)
+                (now - screenshot_retention_sec,),
             ).fetchall()
-            
+
             for row in rows:
                 for col in ["pre_screenshot_path", "post_screenshot_path"]:
                     path_str = row[col]
@@ -275,10 +316,11 @@ class Database:
                             os.remove(path_str)
                         except Exception as e:
                             print(f"Error removing screenshot file {path_str}: {e}")
-            
+
             # Clean up db records
             conn.execute("DELETE FROM tasks WHERE created_at < ?", (now - log_retention_sec,))
             conn.commit()
+
 
 # Single database instance
 db = Database()

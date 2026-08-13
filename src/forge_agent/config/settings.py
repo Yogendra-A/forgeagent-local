@@ -1,11 +1,13 @@
 import os
 from pathlib import Path
-from typing import List, Set
+from typing import Set
+
 import yaml
 from pydantic import BaseModel, Field
 
 # Determine paths relative to root directory
 ROOT_DIR = Path(__file__).resolve().parents[3]
+
 
 def load_env_file(env_path: Path) -> dict[str, str]:
     env_vars = {}
@@ -20,8 +22,10 @@ def load_env_file(env_path: Path) -> dict[str, str]:
                     env_vars[k.strip()] = v.strip()
     return env_vars
 
+
 # Load variables from root .env if it exists
 local_env = load_env_file(ROOT_DIR / ".env")
+
 
 class Settings(BaseModel):
     forge_port: int = Field(default=8000)
@@ -46,16 +50,34 @@ class Settings(BaseModel):
     def load(cls) -> "Settings":
         # Resolve config from environment/env file
         port = int(os.environ.get("FORGE_PORT") or local_env.get("FORGE_PORT") or "8000")
-        host = os.environ.get("OLLAMA_HOST") or local_env.get("OLLAMA_HOST") or "http://localhost:11434"
-        planner_model = os.environ.get("OLLAMA_PLANNER_MODEL") or local_env.get("OLLAMA_PLANNER_MODEL") or "llama3.2"
-        vision_model = os.environ.get("OLLAMA_VISION_MODEL") or local_env.get("OLLAMA_VISION_MODEL") or "llava"
-        
-        ws_str = os.environ.get("WORKSPACE_DIR") or local_env.get("WORKSPACE_DIR") or str(ROOT_DIR / "workspace")
+        host = (
+            os.environ.get("OLLAMA_HOST")
+            or local_env.get("OLLAMA_HOST")
+            or "http://localhost:11434"
+        )
+        planner_model = (
+            os.environ.get("OLLAMA_PLANNER_MODEL")
+            or local_env.get("OLLAMA_PLANNER_MODEL")
+            or "llama3.2"
+        )
+        vision_model = (
+            os.environ.get("OLLAMA_VISION_MODEL") or local_env.get("OLLAMA_VISION_MODEL") or "llava"
+        )
+
+        ws_str = (
+            os.environ.get("WORKSPACE_DIR")
+            or local_env.get("WORKSPACE_DIR")
+            or str(ROOT_DIR / "workspace")
+        )
         workspace = Path(ws_str).resolve()
-        
+
         enc_key = os.environ.get("ENCRYPTION_KEY") or local_env.get("ENCRYPTION_KEY") or ""
-        
-        sec_path_str = os.environ.get("SECURITY_CONFIG_PATH") or local_env.get("SECURITY_CONFIG_PATH") or "configs/config.yaml"
+
+        sec_path_str = (
+            os.environ.get("SECURITY_CONFIG_PATH")
+            or local_env.get("SECURITY_CONFIG_PATH")
+            or "configs/config.yaml"
+        )
         sec_path = ROOT_DIR / sec_path_str
 
         # Create settings object first
@@ -66,7 +88,7 @@ class Settings(BaseModel):
             ollama_vision_model=vision_model,
             workspace_dir=workspace,
             encryption_key=enc_key,
-            security_config_path=sec_path
+            security_config_path=sec_path,
         )
 
         # Parse YAML configuration if available
@@ -74,18 +96,18 @@ class Settings(BaseModel):
             try:
                 with open(sec_path, "r", encoding="utf-8") as f:
                     config_data = yaml.safe_load(f) or {}
-                
+
                 settings.allowed_applications = set(config_data.get("allowed_applications") or [])
                 settings.allowed_domains = set(config_data.get("allowed_domains") or [])
-                
+
                 budgets = config_data.get("budgets") or {}
                 settings.max_actions_per_task = budgets.get("max_actions_per_task", 20)
                 settings.timeout_seconds = budgets.get("timeout_seconds", 300)
-                
+
                 actions = config_data.get("actions") or {}
                 settings.require_approval_for = set(actions.get("require_approval_for") or [])
                 settings.approval_timeout_seconds = actions.get("approval_timeout_seconds", 300)
-                
+
                 retention = config_data.get("retention") or {}
                 settings.max_log_age_days = retention.get("max_log_age_days", 7)
                 settings.max_screenshots_age_days = retention.get("max_screenshots_age_days", 7)
@@ -96,6 +118,7 @@ class Settings(BaseModel):
         # Ensure workspace exists
         settings.workspace_dir.mkdir(parents=True, exist_ok=True)
         return settings
+
 
 # Global settings instance
 settings = Settings.load()

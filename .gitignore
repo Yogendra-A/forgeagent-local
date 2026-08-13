@@ -167,6 +167,9 @@ local_models/
 *.log
 *.sqlite
 session_token.txt
+browser_profile/
+workspace/
+configs/config.yaml
 temp/
 scratch/
 debug/

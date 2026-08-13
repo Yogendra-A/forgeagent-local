@@ -421,7 +421,7 @@
                 <textarea id="task-prompt" rows="4" placeholder="Type instructions here... (e.g., 'Open Notepad, write Hello World, and save to note.txt')"></textarea>
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <label style="font-size: 0.85rem; color: var(--text-muted); cursor: pointer;">
-                        <input type="checkbox" id="dry-run-chk" style="margin-right: 0.3rem;"> Dry Run Mode
+                        <input type="checkbox" id="dry-run-chk" style="margin-right: 0.3rem;" checked> Dry Run Mode
                     </label>
                     <button class="btn" onclick="submitTask()">Launch Task</button>
                 </div>
@@ -478,32 +478,21 @@
         let activeStepIndex = null;
         let pollTimer = null;
 
-        // Auto extract token from URL query string if present
-        const urlParams = new URLSearchParams(window.location.search);
-        const tokenParam = urlParams.get('token');
-        if (tokenParam) {
-            document.getElementById('auth-token').value = tokenParam;
-            localStorage.setItem('forge_token', tokenParam);
-        } else {
-            const savedToken = localStorage.getItem('forge_token');
-            if (savedToken) {
-                document.getElementById('auth-token').value = savedToken;
-            }
-        }
+        // The token is deliberately never stored in a URL or localStorage.
 
         function getHeaders() {
-            const token = document.getElementById('auth-token').value.strip ? 
-                document.getElementById('auth-token').value.strip() : 
-                document.getElementById('auth-token').value;
+            const token = document.getElementById('auth-token').value.trim();
             return {
                 "Authorization": `Bearer ${token}`,
                 "Content-Type": "application/json"
             };
         }
 
-        function saveToken() {
+        async function saveToken() {
             const token = document.getElementById('auth-token').value;
-            localStorage.setItem('forge_token', token);
+            const response = await fetch('/api/session', {method: 'POST', headers: {"Authorization": `Bearer ${token}`}});
+            if (!response.ok) return showError();
+            document.getElementById('auth-token').value = '';
             loadTasks();
         }
 
@@ -621,8 +610,7 @@
                 const screenBox = document.getElementById('screenshot-box');
                 if (latestScreenshot) {
                     const filename = latestScreenshot.split(/[\\/]/).pop();
-                    const token = document.getElementById('auth-token').value;
-                    screenBox.innerHTML = `<img src="/api/screenshots/${filename}?token=${token}" class="screenshot-img" alt="Step State">`;
+                    screenBox.innerHTML = `<img src="/api/screenshots/${filename}" class="screenshot-img" alt="Step State">`;
                 } else {
                     screenBox.innerHTML = 'No screenshots captured yet.';
                 }

@@ -1,6 +1,7 @@
 import pytest
+
 from forge_agent.browser.automation import browser_automation
-from forge_agent.config.settings import settings
+
 
 def test_playwright_browser_search():
     # Attempt to start Playwright headless.
