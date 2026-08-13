@@ -87,7 +87,7 @@ class PolicyEngine:
         if elapsed >= settings.timeout_seconds:
             return (
                 False,
-                f"Task timed out. Elapsed {elapsed:.1f}s exceeded budget of {settings.timeout_seconds}s.",
+                f"Task timed out after {elapsed:.1f}s; budget is {settings.timeout_seconds}s.",
             )
 
         return True, ""

@@ -17,22 +17,24 @@ class Database:
         self._init_cipher()
         self.init_db()
 
-    def _init_cipher(self):
-        self.cipher = None
+    def _init_cipher(self) -> None:
+        cipher: Optional[Fernet] = None
         key = settings.encryption_key
         if key:
             try:
                 # Validate key length and format
-                self.cipher = Fernet(key.encode())
+                cipher = Fernet(key.encode())
             except Exception as e:
                 print(f"Warning: Invalid encryption key provided: {e}. Falling back to cleartext.")
-        if not self.cipher:
+        if cipher is None:
             # Fallback to ephemeral Fernet key for session-only safety if not provided
             ephemeral_key = Fernet.generate_key()
-            self.cipher = Fernet(ephemeral_key)
+            cipher = Fernet(ephemeral_key)
             print(
-                "Warning: Using ephemeral database encryption key. Data will not persist across restarts."
+                "Warning: using an ephemeral database encryption key. "
+                "Data will not persist across restarts."
             )
+        self.cipher: Fernet = cipher
 
     def encrypt(self, data: str) -> str:
         if not data:
@@ -50,12 +52,12 @@ class Database:
         except Exception:
             return encrypted_data
 
-    def get_connection(self):
+    def get_connection(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path))
         conn.row_factory = sqlite3.Row
         return conn
 
-    def init_db(self):
+    def init_db(self) -> None:
         with self.get_connection() as conn:
             conn.execute("PRAGMA foreign_keys = ON;")
 
@@ -112,7 +114,8 @@ class Database:
         now = time.time()
         with self.get_connection() as conn:
             conn.execute(
-                "INSERT INTO tasks (id, prompt, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO tasks (id, prompt, state, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?)",
                 (task_id, encrypted_prompt, "queued", now, now),
             )
             conn.commit()
@@ -165,11 +168,14 @@ class Database:
         now = time.time()
         with self.get_connection() as conn:
             cursor = conn.execute(
-                """INSERT INTO steps (task_id, step_index, action_name, arguments, status, created_at, updated_at) 
+                """INSERT INTO steps
+                   (task_id, step_index, action_name, arguments, status, created_at, updated_at)
                    VALUES (?, ?, ?, ?, ?, ?, ?)""",
                 (task_id, step_index, action_name, encrypted_args, "pending", now, now),
             )
             conn.commit()
+            if cursor.lastrowid is None:
+                raise RuntimeError("Failed to create task step.")
             return cursor.lastrowid
 
     def update_step(
@@ -242,7 +248,9 @@ class Database:
         expires_at = now + settings.approval_timeout_seconds
         with self.get_connection() as conn:
             cursor = conn.execute(
-                """INSERT INTO approvals (task_id, step_index, action_name, arguments_hash, screenshot_hash, status, expires_at, created_at) 
+                """INSERT INTO approvals
+                   (task_id, step_index, action_name, arguments_hash, screenshot_hash, status,
+                    expires_at, created_at)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     task_id,
@@ -256,6 +264,8 @@ class Database:
                 ),
             )
             conn.commit()
+            if cursor.lastrowid is None:
+                raise RuntimeError("Failed to create approval request.")
             return cursor.lastrowid
 
     def update_approval_status(self, task_id: str, step_index: int, status: str) -> bool:
@@ -263,16 +273,18 @@ class Database:
         with self.get_connection() as conn:
             cursor = conn.execute(
                 """UPDATE approvals SET status = ?
-                   WHERE task_id = ? AND step_index = ? AND status = 'pending' AND expires_at >= ?""",
+                   WHERE task_id = ? AND step_index = ?
+                     AND status = 'pending' AND expires_at >= ?""",
                 (status, task_id, step_index, now),
             )
             conn.commit()
-            return cursor.rowcount == 1
+            return bool(cursor.rowcount == 1)
 
     def get_latest_approval(self, task_id: str, step_index: int) -> Optional[Dict[str, Any]]:
         with self.get_connection() as conn:
             row = conn.execute(
-                "SELECT * FROM approvals WHERE task_id = ? AND step_index = ? ORDER BY id DESC LIMIT 1",
+                "SELECT * FROM approvals WHERE task_id = ? AND step_index = ? "
+                "ORDER BY id DESC LIMIT 1",
                 (task_id, step_index),
             ).fetchone()
             return dict(row) if row else None
@@ -282,7 +294,8 @@ class Database:
         # Automatically mark expired approvals
         with self.get_connection() as conn:
             conn.execute(
-                "UPDATE approvals SET status = 'expired' WHERE status = 'pending' AND expires_at < ?",
+                "UPDATE approvals SET status = 'expired' "
+                "WHERE status = 'pending' AND expires_at < ?",
                 (now,),
             )
             conn.commit()
@@ -295,7 +308,7 @@ class Database:
         return None
 
     # Retention limits & Cleanup
-    def enforce_retention(self):
+    def enforce_retention(self) -> None:
         now = time.time()
         log_retention_sec = settings.max_log_age_days * 86400
         screenshot_retention_sec = settings.max_screenshots_age_days * 86400

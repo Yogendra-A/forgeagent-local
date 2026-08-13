@@ -19,7 +19,8 @@ print("*" * 60)
 print(f"FORGEAGENT STARTED LOCALHOST PORT: {settings.forge_port}")
 print(f"DASHBOARD ACCESS TOKEN: {SESSION_TOKEN}")
 print(
-    f"Open: http://127.0.0.1:{settings.forge_port}/static/index.html and enter the token in the page"
+    f"Open: http://127.0.0.1:{settings.forge_port}/static/index.html "
+    "and enter the token in the page"
 )
 print("*" * 60)
 
@@ -182,7 +183,8 @@ def handle_emergency_takeover(reason: str):
     # Cancel all currently active tasks
     with db.get_connection() as conn:
         conn.execute(
-            "UPDATE tasks SET state = 'cancelled' WHERE state IN ('queued', 'planned', 'awaiting_approval', 'executing')"
+            "UPDATE tasks SET state = 'cancelled' "
+            "WHERE state IN ('queued', 'planned', 'awaiting_approval', 'executing')"
         )
         conn.commit()
 

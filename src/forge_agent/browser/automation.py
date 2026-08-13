@@ -1,7 +1,7 @@
 from typing import Dict, List, Optional
 from urllib.parse import quote_plus
 
-from playwright.sync_api import Browser, BrowserContext, Download, Page, sync_playwright
+from playwright.sync_api import BrowserContext, Download, Page, Playwright, sync_playwright
 
 from forge_agent.audit.logger import audit_logger
 from forge_agent.config.settings import settings
@@ -9,14 +9,13 @@ from forge_agent.policy.engine import policy_engine
 
 
 class BrowserAutomation:
-    def __init__(self):
-        self.playwright = None
-        self.browser: Optional[Browser] = None
+    def __init__(self) -> None:
+        self.playwright: Optional[Playwright] = None
         self.context: Optional[BrowserContext] = None
         self.page: Optional[Page] = None
         self._downloads_enabled = False
 
-    def start(self, headless: bool = True):
+    def start(self, headless: bool = True) -> None:
         """Initialize the long-lived Playwright browser context."""
         if self.playwright:
             return
@@ -46,10 +45,11 @@ class BrowserAutomation:
         except Exception as e:
             self.playwright = None
             raise RuntimeError(
-                f"Failed to start Playwright browser: {e}. Ensure playwright is installed via 'playwright install'"
+                f"Failed to start Playwright browser: {e}. "
+                "Ensure Playwright is installed with 'playwright install'."
             )
 
-    def stop(self):
+    def stop(self) -> None:
         """Close browser context."""
         if self.context:
             try:
@@ -65,10 +65,10 @@ class BrowserAutomation:
             self.playwright = None
         self.page = None
 
-    def enable_downloads(self, enabled: bool):
+    def enable_downloads(self, enabled: bool) -> None:
         self._downloads_enabled = enabled
 
-    def _check_navigation_policy(self, url: str, page: Page):
+    def _check_navigation_policy(self, url: str, page: Page) -> None:
         """Dynamically evaluate whether domain navigations/redirects comply with allowlist rules."""
         # Allow default/blank system pages
         if url in ("about:blank", "chrome://newtab/"):
@@ -85,7 +85,7 @@ class BrowserAutomation:
             )
             raise PermissionError(f"Navigation to blocked domain '{url}' was intercepted.")
 
-    def _handle_download(self, download: Download):
+    def _handle_download(self, download: Download) -> None:
         """Intercept browser downloads. Cancel by default unless explicitly approved."""
         if not self._downloads_enabled:
             try:
@@ -113,7 +113,7 @@ class BrowserAutomation:
                 "SYSTEM", "download_failed", {"url": download.url, "error": str(e)}, level="ERROR"
             )
 
-    def _register_page_listeners(self, page: Page):
+    def _register_page_listeners(self, page: Page) -> None:
         """Bind dynamic security policies to all pages and tabs."""
         # Enforce domain allowlist on all navigations, redirects, and frame load events
         page.on("framenavigated", lambda frame: self._check_navigation_policy(frame.url, page))
@@ -158,7 +158,7 @@ class BrowserAutomation:
                     continue
                 snippet = ""
 
-                # Treat page title, links, and snippets as untrusted inputs (Anti-injection masking/escapes)
+                # Treat all page-provided content as untrusted input.
                 results.append(
                     {
                         "title": title.replace("{", "[").replace("}", "]"),

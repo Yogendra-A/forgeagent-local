@@ -15,11 +15,11 @@ def test_safe_path_check():
 
         # Test safe path inside workspace
         safe_file = workspace_path / "note.txt"
-        assert engine.is_safe_path(str(safe_file)) == True
+        assert engine.is_safe_path(str(safe_file))
 
         # Test directory traversal escape
         unsafe_file = workspace_path / ".." / "outside.txt"
-        assert engine.is_safe_path(str(unsafe_file)) == False
+        assert not engine.is_safe_path(str(unsafe_file))
 
         # Test symlink escape check (Only run if OS supports symlinks)
         try:
@@ -32,7 +32,7 @@ def test_safe_path_check():
             os.symlink(str(outside_file), str(link_path))
 
             # Should detect resolved path points outside workspace and reject
-            assert engine.is_safe_path(str(link_path)) == False
+            assert not engine.is_safe_path(str(link_path))
             os.remove(str(link_path))
             outside_dir.rmdir()
         except (OSError, NotImplementedError):
@@ -45,19 +45,19 @@ def test_application_allowlist():
     # We loaded allowed applications from settings
     # Notepad.exe should be true, malicious.exe false
     settings.allowed_applications = {"notepad.exe", "explorer.exe"}
-    assert engine.is_allowed_application("notepad.exe") == True
-    assert engine.is_allowed_application("C:\\Windows\\notepad.exe") == True
-    assert engine.is_allowed_application("malicious.exe") == False
+    assert engine.is_allowed_application("notepad.exe")
+    assert engine.is_allowed_application("C:\\Windows\\notepad.exe")
+    assert not engine.is_allowed_application("malicious.exe")
 
 
 def test_domain_allowlist():
     engine = PolicyEngine()
     settings.allowed_domains = {"google.com", "wikipedia.org"}
 
-    assert engine.is_allowed_domain("https://google.com") == True
-    assert engine.is_allowed_domain("https://en.wikipedia.org/wiki/Main_Page") == True
-    assert engine.is_allowed_domain("https://malicious-site.com") == False
-    assert engine.is_allowed_domain("https://127.0.0.1:8000/api") == True  # Localhost is allowed
+    assert engine.is_allowed_domain("https://google.com")
+    assert engine.is_allowed_domain("https://en.wikipedia.org/wiki/Main_Page")
+    assert not engine.is_allowed_domain("https://malicious-site.com")
+    assert engine.is_allowed_domain("https://127.0.0.1:8000/api")  # Localhost is allowed
 
 
 def test_budget_checking():
@@ -67,14 +67,14 @@ def test_budget_checking():
 
     # Within budget
     ok, err = engine.check_budget(3, time.time() - 10)
-    assert ok == True
+    assert ok
 
     # Action count exceeded
     ok, err = engine.check_budget(6, time.time() - 10)
-    assert ok == False
+    assert not ok
     assert "exceeded budget" in err.lower()
 
     # Timeout exceeded
     ok, err = engine.check_budget(3, time.time() - 70)
-    assert ok == False
+    assert not ok
     assert "timed out" in err.lower()

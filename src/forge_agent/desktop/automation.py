@@ -11,11 +11,11 @@ from forge_agent.policy.engine import policy_engine
 
 
 class DesktopAutomation:
-    def __init__(self):
+    def __init__(self) -> None:
         self.app: Optional[pywinauto.Application] = None
         self.hotkey_listener: Optional[keyboard.GlobalHotKeys] = None
 
-    def start_takeover_listener(self, on_stop_callback: Callable[[str], None]):
+    def start_takeover_listener(self, on_stop_callback: Callable[[str], None]) -> None:
         """Starts a background thread listening for emergency stop chords."""
         try:
             self.hotkey_listener = keyboard.GlobalHotKeys(
@@ -33,7 +33,7 @@ class DesktopAutomation:
         except Exception as e:
             print(f"Warning: Failed to start global hotkey listener (headless environment?): {e}")
 
-    def stop_takeover_listener(self):
+    def stop_takeover_listener(self) -> None:
         if self.hotkey_listener:
             try:
                 self.hotkey_listener.stop()
@@ -116,7 +116,7 @@ class DesktopAutomation:
             raise RuntimeError(f"Failed to save Notepad: {e}")
 
     def explorer_create_folder(self, folder_name: str) -> str:
-        """Create directory natively in the approved workspace folder and reveal in File Explorer."""
+        """Create an approved folder and reveal its workspace in File Explorer."""
         target_path = settings.workspace_dir / folder_name
         if not policy_engine.is_safe_path(str(target_path)):
             raise PermissionError(f"Folder destination '{target_path}' escapes workspace limits.")

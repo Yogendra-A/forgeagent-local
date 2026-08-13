@@ -38,7 +38,7 @@ class StructuredAuditLogger:
         self.log_file = self.log_dir / "audit.jsonl"
         self._setup_logger()
 
-    def _setup_logger(self):
+    def _setup_logger(self) -> None:
         self.logger = logging.getLogger("ForgeAgentAudit")
         self.logger.setLevel(logging.INFO)
 
@@ -48,7 +48,9 @@ class StructuredAuditLogger:
             handler.setFormatter(logging.Formatter("%(message)s"))
             self.logger.addHandler(handler)
 
-    def log_action(self, task_id: str, action: str, details: Dict[str, Any], level: str = "INFO"):
+    def log_action(
+        self, task_id: str, action: str, details: Dict[str, Any], level: str = "INFO"
+    ) -> None:
         # Convert details to JSON string and mask sensitive items
         details_str = json.dumps(details, default=str)
         masked_details_str = mask_sensitive_data(details_str)

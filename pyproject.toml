@@ -15,11 +15,12 @@ dependencies = [
     "fastapi>=0.110.0",
     "uvicorn>=0.28.0",
     "playwright>=1.42.0",
-    "pywinauto>=0.6.8",
-    "pynput>=1.7.6",
+    "pywinauto>=0.6.8; sys_platform == 'win32'",
+    "pynput>=1.7.6; sys_platform == 'win32'",
     "ollama>=0.1.7",
     "cryptography>=42.0.0",
-    "aiosqlite>=0.20.0"
+    "aiosqlite>=0.20.0",
+    "pillow>=10.0.0"
 ]
 
 [project.optional-dependencies]

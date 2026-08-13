@@ -1,5 +1,5 @@
 import json
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import ollama
 from pydantic import BaseModel, Field, ValidationError
@@ -20,7 +20,8 @@ class Plan(BaseModel):
 
 
 SYSTEM_PROMPT = """
-You are the ForgeAgent Planner. Your job is to convert natural-language user commands into a structured execution plan.
+You are the ForgeAgent Planner. Convert natural-language user commands into
+a structured execution plan.
 You must output a single JSON object matching this schema:
 {
   "steps": [
@@ -41,7 +42,8 @@ Supported Actions:
 5. "browser_search": {"query": "Search query"}
 
 Guidelines:
-- All actions must be inside the approved workspace directory. Do not write full system paths. Filenames must be simple base names.
+- All actions must be inside the approved workspace directory. Do not write
+  full system paths. Filenames must be simple base names.
 - Do not attempt to run arbitrary terminal command scripts.
 - Output JSON ONLY. Do not include markdown formatting or extra text.
 """
@@ -54,7 +56,7 @@ class Planner:
         self.host = ollama_host
         self.model = model
         try:
-            self.client = ollama.Client(host=self.host)
+            self.client: Optional[ollama.Client] = ollama.Client(host=self.host)
         except Exception:
             self.client = None
 
@@ -99,7 +101,7 @@ class Planner:
 
         return plan
 
-    def _validate_step_policy(self, step: PlanStep):
+    def _validate_step_policy(self, step: PlanStep) -> None:
         # Prevent invented commands
         valid_actions = {
             "notepad_open",

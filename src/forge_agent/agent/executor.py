@@ -52,9 +52,12 @@ class TaskExecutor:
             audit_logger.log_action(task_id, "task_planning_started", {"prompt": task["prompt"]})
             try:
                 plan = self.planner.plan(task["prompt"])
-                for step in plan.steps:
+                for planned_step in plan.steps:
                     db.create_step(
-                        task_id, step.step_index, step.action_name, json_serialize(step.arguments)
+                        task_id,
+                        planned_step.step_index,
+                        planned_step.action_name,
+                        json_serialize(planned_step.arguments),
                     )
 
                 if self.dry_run:
@@ -88,7 +91,8 @@ class TaskExecutor:
 
         # Cancellation is checked immediately before every action. A dashboard or
         # hotkey cancellation must never allow a queued action to continue.
-        if db.get_task(task_id)["state"] == "cancelled":
+        latest_task = db.get_task(task_id)
+        if latest_task is None or latest_task["state"] == "cancelled":
             return "Task cancelled before action execution."
 
         # 3. Enforce budget limits
@@ -215,7 +219,8 @@ class TaskExecutor:
 
         post_path = self.capture_screenshot(f"post_{task_id}_{step_index}.png")
 
-        if db.get_task(task_id)["state"] == "cancelled":
+        latest_task = db.get_task(task_id)
+        if latest_task is None or latest_task["state"] == "cancelled":
             db.update_step(task_id, step_index, "cancelled", post_screenshot_path=post_path)
             return "Task cancelled during action execution."
 
