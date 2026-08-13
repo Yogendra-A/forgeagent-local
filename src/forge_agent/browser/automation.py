@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.parse import quote_plus
 
@@ -100,17 +101,22 @@ class BrowserAutomation:
         # Save approved download strictly to designated workspace subfolder
         download_dir = (settings.workspace_dir / "downloads").resolve()
         download_dir.mkdir(parents=True, exist_ok=True)
-        
+
         # Enforce basename to prevent directory traversal
         safe_filename = Path(download.suggested_filename).name
         target_path = (download_dir / safe_filename).resolve()
-        
+
         if not target_path.is_relative_to(download_dir):
             try:
                 download.cancel()
             except Exception:
                 pass
-            audit_logger.log_action("SYSTEM", "download_blocked_traversal", {"filename": download.suggested_filename}, level="WARNING")
+            audit_logger.log_action(
+                "SYSTEM",
+                "download_blocked_traversal",
+                {"filename": download.suggested_filename},
+                level="WARNING"
+            )
             return
 
         try:

@@ -176,7 +176,6 @@ class TaskExecutor:
                             task_id, step_index, "failed", error="Approval binding mismatch."
                         )
                         return "Failed: approval does not match the requested action."
-                    
                     # Revalidate UI state binding using screenshot hash comparison
                     temp_screenshot = f"check_{task_id}_{step_index}.png"
                     temp_path = self.capture_screenshot(temp_screenshot)
@@ -188,8 +187,9 @@ class TaskExecutor:
                             os.remove(temp_path)
                         except Exception:
                             pass
-                            
-                    if approval["screenshot_hash"] and approval["screenshot_hash"] != current_screenshot_hash:
+
+                    stored_hash = approval["screenshot_hash"]
+                    if stored_hash and stored_hash != current_screenshot_hash:
                         db.update_task_state(task_id, "failed")
                         db.update_step(
                             task_id, step_index, "failed", error="Approval UI state mismatch."
