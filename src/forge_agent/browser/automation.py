@@ -171,6 +171,12 @@ class BrowserAutomation:
             for elem in elements:
                 link = elem.get_attribute("href") or ""
                 title = elem.inner_text().strip()
+                if "/url?q=" in link:
+                    from urllib.parse import unquote
+                    try:
+                        link = unquote(link.split("/url?q=")[1].split("&")[0])
+                    except Exception:
+                        pass
                 if not title or not link.startswith("http"):
                     continue
                 snippet = ""
