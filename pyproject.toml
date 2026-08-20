@@ -13,7 +13,7 @@ dependencies = [
     "pydantic>=2.6.0",
     "pyyaml>=6.0.3",
     "fastapi>=0.141.1",
-    "uvicorn>=0.52.1",
+    "uvicorn>=0.52.3",
     "playwright>=1.42.0",
     "pywinauto>=0.6.8; sys_platform == 'win32'",
     "pynput>=1.7.6; sys_platform == 'win32'",
