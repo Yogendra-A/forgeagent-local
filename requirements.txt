@@ -13,4 +13,4 @@ comtypes==1.4.16
 pywin32==312
 six==1.17.0
 greenlet==3.5.2
-pyee==13.0.1
+pyee==14.0.0
