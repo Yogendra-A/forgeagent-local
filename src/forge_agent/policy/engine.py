@@ -1,5 +1,5 @@
 import time
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Dict, Tuple
 from urllib.parse import urlparse
 
@@ -25,7 +25,7 @@ class PolicyEngine:
 
     def is_allowed_application(self, binary_name: str) -> bool:
         """Check if application binary name is allowlisted."""
-        name = Path(binary_name).name.lower()
+        name = PureWindowsPath(binary_name).name.lower()
         return name in {app.lower() for app in settings.allowed_applications}
 
     def is_allowed_domain(self, url_str: str) -> bool:

@@ -192,6 +192,7 @@ def handle_emergency_takeover(reason: str):
 # Start global listener
 desktop_automation.start_takeover_listener(handle_emergency_takeover)
 
+
 # Redirect root path to visual static dashboard
 @app.get("/")
 async def root_redirect(token: Optional[str] = None):
@@ -199,6 +200,7 @@ async def root_redirect(token: Optional[str] = None):
     if token:
         url += f"?token={token}"
     return RedirectResponse(url=url)
+
 
 # Serve static dashboard files
 static_dir = Path(__file__).resolve().parent / "static"
