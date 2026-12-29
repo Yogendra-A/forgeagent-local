@@ -115,7 +115,7 @@ class BrowserAutomation:
                 "SYSTEM",
                 "download_blocked_traversal",
                 {"filename": download.suggested_filename},
-                level="WARNING"
+                level="WARNING",
             )
             return
 
@@ -173,6 +173,7 @@ class BrowserAutomation:
                 title = elem.inner_text().strip()
                 if "/url?q=" in link:
                     from urllib.parse import unquote
+
                     try:
                         link = unquote(link.split("/url?q=")[1].split("&")[0])
                     except Exception:

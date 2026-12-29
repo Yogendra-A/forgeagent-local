@@ -47,7 +47,13 @@ def test_application_allowlist():
     settings.allowed_applications = {"notepad.exe", "explorer.exe"}
     assert engine.is_allowed_application("notepad.exe")
     assert engine.is_allowed_application("C:\\Windows\\notepad.exe")
+    assert engine.is_allowed_application("C:\\WINDOWS\\System32\\NOTEPAD.EXE")
+    assert engine.is_allowed_application("/usr/bin/notepad.exe")
+    assert engine.is_allowed_application("/usr/local/bin/explorer.exe")
     assert not engine.is_allowed_application("malicious.exe")
+    assert not engine.is_allowed_application("C:\\Temp\\malicious.exe")
+    assert not engine.is_allowed_application("/tmp/malicious.exe")
+    assert not engine.is_allowed_application("powershell.exe")
 
 
 def test_domain_allowlist():

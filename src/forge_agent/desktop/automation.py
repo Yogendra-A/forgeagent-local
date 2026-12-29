@@ -1,10 +1,20 @@
 import subprocess
 import time
-from typing import Callable, Optional
+from typing import TYPE_CHECKING, Callable, Optional
 
-import pywinauto
-from pynput import keyboard
-from pywinauto.keyboard import send_keys
+if TYPE_CHECKING:
+    import pywinauto
+    from pynput import keyboard
+    from pywinauto.keyboard import send_keys
+else:
+    try:
+        import pywinauto
+        from pynput import keyboard
+        from pywinauto.keyboard import send_keys
+    except ImportError:
+        pywinauto = None
+        keyboard = None
+        send_keys = None
 
 from forge_agent.config.settings import settings
 from forge_agent.policy.engine import policy_engine
@@ -17,6 +27,9 @@ class DesktopAutomation:
 
     def start_takeover_listener(self, on_stop_callback: Callable[[str], None]) -> None:
         """Starts a background thread listening for emergency stop chords."""
+        if keyboard is None:
+            print("Warning: Global hotkey listener unavailable (pynput not installed).")
+            return
         try:
             self.hotkey_listener = keyboard.GlobalHotKeys(
                 {
@@ -42,6 +55,8 @@ class DesktopAutomation:
 
     def open_notepad(self) -> str:
         """Launch Notepad process natively on Windows."""
+        if pywinauto is None:
+            raise RuntimeError("Windows desktop automation requires pywinauto on win32.")
         try:
             # Launch notepad
             self.app = pywinauto.Application(backend="uia").start("notepad.exe")
@@ -52,6 +67,8 @@ class DesktopAutomation:
 
     def write_notepad(self, text: str) -> str:
         """Connect to active Notepad and input text using keyboard inputs."""
+        if pywinauto is None or send_keys is None:
+            raise RuntimeError("Windows desktop automation requires pywinauto on win32.")
         try:
             # Re-connect to Notepad
             app = pywinauto.Application(backend="uia").connect(path="notepad.exe")
@@ -107,6 +124,8 @@ class DesktopAutomation:
 
     def save_notepad(self, filename: str) -> str:
         """Open the save dialog, resolve target path, verify, and write."""
+        if pywinauto is None or send_keys is None:
+            raise RuntimeError("Windows desktop automation requires pywinauto on win32.")
         target_path = settings.workspace_dir / filename
         if not policy_engine.is_safe_path(str(target_path)):
             raise PermissionError(f"Save destination '{target_path}' escapes workspace limits.")

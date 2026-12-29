@@ -5,6 +5,10 @@ on:
     - cron: '0 8 * * 1' # Runs weekly on Mondays at 08:00 UTC
   workflow_dispatch: # Allow manual triggering
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   check-upgrades:
     runs-on: ubuntu-latest
